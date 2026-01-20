@@ -66,8 +66,6 @@ class UserControllerTest {
         userRequest = new UserRequest("Test", "User", "Test", "12345678", 25, "987654321", "test@example.com", "password", null);
         userResponse = new UserResponse(1L, "Test", "User", "Test", "12345678", 25, "987654321", "test@example.com", null);
 
-        // CONFIGURACIÓN CRÍTICA:
-        // Enseñamos al mock del filtro a "dejar pasar" la petición al siguiente eslabón (el controlador).
         doAnswer(invocation -> {
             HttpServletRequest request = invocation.getArgument(0);
             HttpServletResponse response = invocation.getArgument(1);
@@ -80,12 +78,10 @@ class UserControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void testCreateUser_Success() throws Exception {
-        // Given
         when(userRestMapper.toDomain(any(UserRequest.class))).thenReturn(user);
         when(userUseCase.createUser(any(User.class))).thenReturn(user);
         when(userRestMapper.toResponse(any(User.class))).thenReturn(userResponse);
 
-        // When & Then
         mockMvc.perform(post("/api/users")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(userRequest)))
@@ -97,11 +93,9 @@ class UserControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void testCreateUser_BadRequest() throws Exception {
-        // Given
         when(userRestMapper.toDomain(any(UserRequest.class))).thenReturn(user);
         when(userUseCase.createUser(any(User.class))).thenThrow(new IllegalArgumentException("Invalid data"));
 
-        // When & Then
         mockMvc.perform(post("/api/users")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(userRequest)))
@@ -111,11 +105,9 @@ class UserControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void testFindByDni_Success() throws Exception {
-        // Given
         when(userUseCase.findByDni("12345678")).thenReturn(Optional.of(user));
         when(userRestMapper.toResponse(any(User.class))).thenReturn(userResponse);
 
-        // When & Then
         mockMvc.perform(get("/api/users/search/dni/{dni}", "12345678"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dni").value("12345678"));
@@ -124,10 +116,8 @@ class UserControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void testFindByDni_NotFound() throws Exception {
-        // Given
         when(userUseCase.findByDni("12345678")).thenReturn(Optional.empty());
 
-        // When & Then
         mockMvc.perform(get("/api/users/search/dni/{dni}", "12345678"))
                 .andExpect(status().isNotFound());
     }
@@ -135,11 +125,9 @@ class UserControllerTest {
     @Test
     @WithMockUser
     void testGetUser_Success() throws Exception {
-        // Given
         when(userUseCase.findUserById(1L)).thenReturn(Optional.of(user));
         when(userRestMapper.toResponse(any(User.class))).thenReturn(userResponse);
 
-        // When & Then
         mockMvc.perform(get("/api/users/{id}", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1L));
@@ -148,10 +136,8 @@ class UserControllerTest {
     @Test
     @WithMockUser
     void testGetUser_NotFound() throws Exception {
-        // Given
         when(userUseCase.findUserById(1L)).thenReturn(Optional.empty());
 
-        // When & Then
         mockMvc.perform(get("/api/users/{id}", 1L))
                 .andExpect(status().isNotFound());
     }

@@ -25,24 +25,17 @@ public class SpringSecurity {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authz -> authz
-                        // 1. Permite acceso libre a la ruta de autenticación (Login)
                         .requestMatchers("/api/auth/**").permitAll()
-                        
-                        // 2. Permite acceso al endpoint de creación. 
-                        // La seguridad real (Bootstrap vs Admin) se maneja en el Servicio (UserServiceImpl).
+
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                         
-                        // 3. Reglas para la Tarea: Búsqueda por apellido paterno y dni (solo ADMIN)
                         .requestMatchers("/api/users/search-dni/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/search-apellido/**").hasRole("ADMIN")
-                        
-                        // 4. Regla para la Tarea: Búsqueda por edad (solo MONITOR)
+
                         .requestMatchers("/api/users/search-younger/**").hasRole("MONITOR")
-                        
-                        // 5. Otras rutas CRUD de users requieren autenticación
+
                         .requestMatchers("/api/users/**").hasAnyRole("USER", "ADMIN", "MONITOR")
-                        
-                        // 6. Cualquier otra petición requiere autenticación
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(authFilter, UsernamePasswordAuthenticationFilter.class);
