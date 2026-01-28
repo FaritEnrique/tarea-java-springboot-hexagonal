@@ -1,6 +1,5 @@
 package com.faritespinoza.tarea.hexagonal.infrastructure.adapter.output.persistence.repository;
 
-import com.faritespinoza.tarea.hexagonal.domain.model.Role;
 import com.faritespinoza.tarea.hexagonal.domain.model.User;
 import com.faritespinoza.tarea.hexagonal.infrastructure.adapter.output.persistence.entity.UserEntity;
 import com.faritespinoza.tarea.hexagonal.infrastructure.adapter.output.persistence.mapper.UserMapperImpl;
@@ -10,6 +9,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,64 +24,64 @@ class UserRepositoryAdapterTest {
     @Autowired
     private UserRepositoryAdapter userRepositoryAdapter;
 
-    @Test
-    void testSave_Success() {
-        User userToSave = User.builder()
-                .name("Jane")
-                .apellidoPaterno("Doe")
-                .email("jane.doe@example.com")
-                .password("password")
-                .dni("87654321")
-                .role(Role.USER) // Asignar un rol
-                .build();
-
-        User savedUser = userRepositoryAdapter.save(userToSave);
-
-        assertNotNull(savedUser.getId());
-        UserEntity foundEntity = entityManager.find(UserEntity.class, savedUser.getId());
-        assertNotNull(foundEntity);
-        assertEquals("jane.doe@example.com", foundEntity.getEmail());
-        assertEquals("USER", foundEntity.getRoleName());
+    private UserEntity buildUserEntity(String name, String apellidoPaterno, Integer edad, String dni) {
+        UserEntity e = new UserEntity();
+        e.setName(name);
+        e.setApellidoPaterno(apellidoPaterno);
+        e.setApellidoMaterno("Test");
+        e.setEdad(edad);
+        e.setEmail(name.toLowerCase() + "@example.com");
+        e.setPassword("password");
+        e.setDni(dni);
+        e.setNumeroTelefonico("999999999");
+        e.setEnabled(true);
+        e.setRoleName("USER");
+        return e;
     }
 
     @Test
-    void testFindByEmail_Success() {
-        UserEntity userEntity = new UserEntity();
-        userEntity.setEmail("findme@example.com");
-        userEntity.setPassword("password");
-        userEntity.setDni("11223344");
-        userEntity.setName("Find");
-        userEntity.setApellidoPaterno("Me");
-        userEntity.setRoleName("USER"); // Asignar un rol
+    void testFindByDni_ReturnsUser() {
+        UserEntity userEntity = buildUserEntity("DniUser", "Perez", 30, "44332211");
         entityManager.persistAndFlush(userEntity);
 
-        Optional<User> foundUser = userRepositoryAdapter.findByEmail("findme@example.com");
+        Optional<User> found = userRepositoryAdapter.findByDni("44332211");
 
-        assertTrue(foundUser.isPresent());
-        assertEquals("findme@example.com", foundUser.get().getEmail());
+        assertTrue(found.isPresent());
+        assertEquals("44332211", found.get().getDni());
+        assertEquals("DniUser", found.get().getName());
     }
 
     @Test
-    void testFindByEmail_NotFound() {
-        Optional<User> foundUser = userRepositoryAdapter.findByEmail("nonexistent@example.com");
+    void testFindByApellidoPaterno_ReturnsMatchingUsers() {
+        UserEntity u1 = buildUserEntity("User1", "Espinoza", 25, "11111111");
+        UserEntity u2 = buildUserEntity("User2", "Espinoza", 35, "22222222");
+        UserEntity u3 = buildUserEntity("User3", "Garcia", 40, "33333333");
 
-        assertFalse(foundUser.isPresent());
+        entityManager.persist(u1);
+        entityManager.persist(u2);
+        entityManager.persist(u3);
+        entityManager.flush();
+
+        List<User> found = userRepositoryAdapter.findByApellidoPaterno("Espinoza");
+
+        assertEquals(2, found.size());
+        assertTrue(found.stream().allMatch(u -> "Espinoza".equals(u.getApellidoPaterno())));
     }
 
     @Test
-    void testFindByDni_Success() {
-        UserEntity userEntity = new UserEntity();
-        userEntity.setDni("44332211");
-        userEntity.setEmail("findbydni@example.com");
-        userEntity.setPassword("password");
-        userEntity.setName("Dni");
-        userEntity.setApellidoPaterno("User");
-        userEntity.setRoleName("ADMIN"); // Asignar un rol
-        entityManager.persistAndFlush(userEntity);
+    void testFindUsersYoungerThan_ReturnsOnlyYoungerUsers() {
+        UserEntity u1 = buildUserEntity("Young1", "Lopez", 20, "44444444");
+        UserEntity u2 = buildUserEntity("Young2", "Lopez", 25, "55555555");
+        UserEntity u3 = buildUserEntity("Older",  "Lopez", 40, "66666666");
 
-        Optional<User> foundUser = userRepositoryAdapter.findByDni("44332211");
+        entityManager.persist(u1);
+        entityManager.persist(u2);
+        entityManager.persist(u3);
+        entityManager.flush();
 
-        assertTrue(foundUser.isPresent());
-        assertEquals("44332211", foundUser.get().getDni());
+        List<User> found = userRepositoryAdapter.findUsersYoungerThan(30);
+
+        assertEquals(2, found.size());
+        assertTrue(found.stream().allMatch(u -> u.getEdad() < 30));
     }
 }

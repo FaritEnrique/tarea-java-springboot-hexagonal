@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  mysql-hexagonal:
+    image: mysql:8.0
+    container_name: mysql-hexagonal
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: hexagonal
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  app-hexagonal:
+    build: .
+    container_name: app-hexagonal
+    depends_on:
+      mysql-hexagonal:
+        condition: service_healthy
+    environment:
+      # Sobrescribimos la URL para usar el nombre del servicio dentro de la red Docker
+      DB_URL: jdbc:mysql://mysql-hexagonal:3306/hexagonal
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"

@@ -16,7 +16,6 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Campos existentes
     @Column(nullable = false, length = 100)
     private String name;
     @Column(nullable = false, length = 100)

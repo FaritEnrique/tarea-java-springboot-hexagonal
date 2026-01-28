@@ -27,13 +27,15 @@ public class SpringSecurity {
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/api/auth/**").permitAll()
 
+                        // Permitir crear el primer usuario (lógica de bootstrap está en el servicio)
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                         
-                        .requestMatchers("/api/users/search-dni/**").hasRole("ADMIN")
-                        .requestMatchers("/api/users/search-apellido/**").hasRole("ADMIN")
+                        // Búsquedas según rol (Rutas corregidas)
+                        .requestMatchers("/api/users/search/dni/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/search/apellido-paterno/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/search/younger-than/**").hasRole("MONITOR")
 
-                        .requestMatchers("/api/users/search-younger/**").hasRole("MONITOR")
-
+                        // Resto de endpoints de usuarios: cualquier rol válido
                         .requestMatchers("/api/users/**").hasAnyRole("USER", "ADMIN", "MONITOR")
 
                         .anyRequest().authenticated()
